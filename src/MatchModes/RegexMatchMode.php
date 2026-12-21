@@ -6,6 +6,7 @@ namespace Ameax\FilterCore\MatchModes;
 
 use Ameax\FilterCore\Contracts\MatchModeContract;
 use Ameax\FilterCore\Exceptions\UnsupportedMatchModeException;
+use Ameax\FilterCore\Query\ColumnCondition;
 use Ameax\FilterCore\Query\SqlDialect;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -27,11 +28,10 @@ class RegexMatchMode implements MatchModeContract
     public function apply(Builder|QueryBuilder $query, string $column, mixed $value): void
     {
         $driver = SqlDialect::driver($query);
-        $wrapped = ($query instanceof Builder ? $query->getQuery() : $query)->getGrammar()->wrap($column);
 
         match ($driver) {
-            'pgsql' => $query->whereRaw($wrapped.' ~ ?', [$value]),
-            'mysql', 'mariadb', 'sqlite' => $query->whereRaw($wrapped.' REGEXP ?', [$value]),
+            'pgsql' => $query->whereRaw(new ColumnCondition($column, '~ ?'), [$value]),
+            'mysql', 'mariadb', 'sqlite' => $query->whereRaw(new ColumnCondition($column, 'REGEXP ?'), [$value]),
             default => throw new UnsupportedMatchModeException("Match mode 'regex' is not supported by the database driver '{$driver}'"),
         };
     }

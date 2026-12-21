@@ -86,10 +86,8 @@ final class SqlDialect
      */
     public static function whereLike(Builder|QueryBuilder $query, string $column, string $pattern, bool $not = false): void
     {
-        $wrapped = self::base($query)->getGrammar()->wrap($column);
-
         $query->whereRaw(
-            $wrapped.($not ? ' NOT' : '').' LIKE ? ESCAPE ?',
+            new ColumnCondition($column, $not ? 'NOT LIKE ? ESCAPE ?' : 'LIKE ? ESCAPE ?'),
             [$pattern, self::LIKE_ESCAPE]
         );
     }
